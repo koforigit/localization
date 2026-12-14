@@ -405,7 +405,7 @@ int main(){
 	viewer->registerKeyboardCallback(keyboardEventOccurred, (void*)&viewer);
 
 	// Part 1: Visualize a PDF cell
-	bool part1 = true;
+	bool part1 = false;
 	if(part1){
 		// Create Input from set of points in (x,y) range 0 - 10
 		PointCloudT::Ptr input(new PointCloudT);
@@ -428,7 +428,7 @@ int main(){
 		PointT point(1,2,1); // CANDO: change test point to see how it converges
 		
 		input->points.push_back(PointT(point.x, point.y, 1.0));
-		for(int iteration = 0; iteration < 10; iteration++){ // TODO: increase the iteration count to get convergence
+		for(int iteration = 0; iteration < 20; iteration++){ // TODO: increase the iteration count to get convergence
 			
 			Eigen::MatrixXd g(3,1);
 			g << Eigen::MatrixXd::Zero(3,1);
@@ -551,12 +551,12 @@ int main(){
 	
 						// TODO: calculate the new point pointTran, by transforming point by x, y, and theta 
 						// 	   pointTran(new x, new y, point.z), values below should be nonzero
-						PointT pointTran(0, 0, point.z);
+						PointT pointTran(point.x*cos(theta)-point.y*sin(theta)+x, point.x*sin(theta)+point.y*cos(theta)+y, point.z);
 						NewtonsMethod(pointTran, theta, cell, g, H);
 					}
 				}
 				
-				PosDef(H, 0, 0, 0); // TODO: change the increment and max values to nonzero values
+				PosDef(H, 0, 5, 100); // TODO: change the increment and max values to nonzero values
 	
 				Eigen::MatrixXd T = -H.inverse()*g;
 	
