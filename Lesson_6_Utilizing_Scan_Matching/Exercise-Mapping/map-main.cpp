@@ -147,15 +147,14 @@ int main(){
 	
 			Eigen::Matrix4d transform = transform3D(pose.rotation.yaw, pose.rotation.pitch, pose.rotation.roll, pose.position.x, pose.position.y, pose.position.z);
 			// TODO: Set transform to pose using transform3D()
-			for (auto detection : *scan) {
-				auto pt = detection.point;
-				if ((pt.x * pt.x + pt.y * pt.y + pt.z * pt.z) > 8.0) { // Don't include points touching ego
-					Eigen::Vector4d local_point(pt.x, pt.y, pt.z, 1.0);
+			for (auto detection : *scan){
+				if((detection.x*detection.x + detection.y*detection.y + detection.z*detection.z) > 8.0){ // Don't include points touching ego
+					Eigen::Vector4d local_point(detection.x, detection.y, detection.z, 1);
 					Eigen::Vector4d transform_point = transform * local_point; // TODO: Multiply local_point by transform
 					pclCloud.points.push_back(PointT(transform_point[0], transform_point[1], transform_point[2]));
 				}
+	
 			}
-
 			if(pclCloud.points.size() > 5000) // CANDO: Can modify this value to get different scan resolutions
 				new_scan = false;
 
@@ -170,8 +169,7 @@ int main(){
 
 	});
 
-	// vector<Point> scanPoses = {Point(poseRef.position.x, poseRef.position.y, poseRef.position.z)};
-	vector<Point> scanPoses = {Point(0, 0, 0)};
+	vector<Point> scanPoses = {Point(poseRef.position.x, poseRef.position.y, poseRef.position.z)};
 
 	while (!viewer->wasStopped () && !save_map)
   	{
@@ -221,19 +219,13 @@ int main(){
 	// save the point cloud map
 	PointCloudT::Ptr scanCloud(new PointCloudT);
 	*scanCloud = pclCloud;
-	scanCloud->width = scanCloud->points.size();
-	scanCloud->height = 1;
+  	scanCloud->width = scanCloud->points.size();
+  	scanCloud->height = 1;
 
-	pcl::VoxelGrid<PointT> vg;
-	vg.setInputCloud(scanCloud);
-	double filterRes = 0.5;
-	vg.setLeafSize(filterRes, filterRes, filterRes);
-	PointCloudT::Ptr cloudFiltered(new PointCloudT);
-	vg.filter(*cloudFiltered);
+	// TODO: Downsample the map point cloud using a voxel filter
 
-	pcl::io::savePCDFileASCII("my_map.pcd", *cloudFiltered);
+	pcl::io::savePCDFileASCII ("my_map.pcd", *scanCloud);
 	cout << "saved pcd map" << endl;
-
 
 	return 0;
 }
