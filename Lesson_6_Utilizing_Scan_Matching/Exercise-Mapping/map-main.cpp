@@ -164,7 +164,12 @@ int main(){
 			*scanCloud = pclCloud;
 			viewer->removeAllPointClouds();
 			renderPointCloud(viewer, scanCloud, "map", Color(0,0,1)); 
-			
+
+			// Sanity Check (Debug)
+			cout << "Scanning at pose: x=" << pose.position.x
+     		<< " y=" << pose.position.y
+     		<< " yaw=" << pose.rotation.yaw
+     		<< " | total pts=" << pclCloud.points.size() << endl;	
 		}
 
 	});

@@ -105,3 +105,19 @@ In such a case, you must follow the steps below to push your edits to the remote
     ```bash
     git push -f --no-verify
     ```
+
+# Instructions for compile-time error
+In case you face compile issues with provided solution code, please follow below steps:
+
+Step1: Remove existing libcarla-install directory.
+
+Step2: Create a make-libcarla-install.sh file under Lesson_6.../Exercise_Mapping directory with code from this Github location(opens in a new tab) for code content of make-libcarla-install.sh.
+https://raw.githubusercontent.com/udacity/nd0013_cd2693_Exercise_Starter_Code/refs/heads/main/Lesson_7_Project_Scan_Matching_Localization/c3-project/make-libcarla-install.sh 
+
+Step 3: Run below commands in order to generate new libcarla-install:
+
+chmod +x make-libcarla-install.sh
+
+./make-libcarla-install.sh
+
+Step 4: Now compile the solution code and it should wo
