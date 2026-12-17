@@ -99,6 +99,74 @@ void drawCar(Pose pose, int num, Color color, double alpha, pcl::visualization::
 	renderBox(viewer, box, num, color, alpha);
 }
 
+Eigen::Matrix4d NDT(pcl::NormalDistributionsTransform<PointT, PointT>& ndt,
+                    PointCloudT::Ptr source,
+                    Pose startingPose,
+                    int iterations) {
+    pcl::console::TicToc time;
+    time.tic();
+
+    Eigen::Matrix4f init_guess = transform3D(
+        startingPose.rotation.yaw,
+        startingPose.rotation.pitch,
+        startingPose.rotation.roll,
+        startingPose.position.x,
+        startingPose.position.y,
+        startingPose.position.z
+    ).cast<float>();
+
+    ndt.setMaximumIterations(iterations);
+    ndt.setInputSource(source);
+
+    pcl::PointCloud<PointT>::Ptr cloud_ndt(new pcl::PointCloud<PointT>);
+    ndt.align(*cloud_ndt, init_guess);
+
+    cout << "Normal Distributions Transform has converged: " << ndt.hasConverged()
+         << " score: " << ndt.getFitnessScore()
+         << " time: " << time.toc() << " ms" << endl;
+
+    return ndt.getFinalTransformation().cast<double>();
+}
+
+Eigen::Matrix4d ICP(PointCloudT::Ptr target,
+                    PointCloudT::Ptr source,
+                    Pose startingPose,
+                    int iterations) {
+    pcl::console::TicToc time;
+    time.tic();
+
+    Eigen::Matrix4f initTransform = transform3D(
+        startingPose.rotation.yaw,
+        startingPose.rotation.pitch,
+        startingPose.rotation.roll,
+        startingPose.position.x,
+        startingPose.position.y,
+        startingPose.position.z
+    ).cast<float>();
+
+    // Pre-align the source scan with the starting pose before running ICP
+    PointCloudT::Ptr transformSource(new PointCloudT);
+    pcl::transformPointCloud(*source, *transformSource, initTransform);
+
+    pcl::IterativeClosestPoint<PointT, PointT> icp;
+    icp.setMaximumIterations(iterations);
+    icp.setInputSource(transformSource);
+    icp.setInputTarget(target);
+    icp.setMaxCorrespondenceDistance(2.0);
+
+    PointCloudT::Ptr cloud_icp(new PointCloudT);
+    icp.align(*cloud_icp);
+
+    cout << "ICP has converged: " << icp.hasConverged()
+         << " score: " << icp.getFitnessScore()
+         << " time: " << time.toc() << " ms" << endl;
+
+    if (icp.hasConverged()) {
+        return (icp.getFinalTransformation() * initTransform).cast<double>();
+    }
+    return initTransform.cast<double>();
+}
+
 int main(){
 
 	auto client = cc::Client("localhost", 2000);
@@ -140,7 +208,14 @@ int main(){
 	PointCloudT::Ptr mapCloud(new PointCloudT);
   	pcl::io::loadPCDFile("map.pcd", *mapCloud);
   	cout << "Loaded " << mapCloud->points.size() << " data points from map.pcd" << endl;
-	renderPointCloud(viewer, mapCloud, "map", Color(0,0,1)); 
+	renderPointCloud(viewer, mapCloud, "map", Color(0,0,1));
+
+	// Initialize NDT target once after loading mapCloud
+    pcl::NormalDistributionsTransform<PointT, PointT> ndt;
+    ndt.setTransformationEpsilon(0.0001);
+    ndt.setStepSize(1.0);
+    ndt.setResolution(1.0);
+    ndt.setInputTarget(mapCloud);
 
 	typename pcl::PointCloud<PointT>::Ptr cloudFiltered (new pcl::PointCloud<PointT>);
 	typename pcl::PointCloud<PointT>::Ptr scanCloud (new pcl::PointCloud<PointT>);
@@ -201,15 +276,25 @@ int main(){
 			
 			new_scan = true;
 			// TODO: (Filter scan using voxel filter)
+            pcl::VoxelGrid<PointT> vg;
+            vg.setInputCloud(scanCloud);
+            double filterRes = 0.5;
+            vg.setLeafSize(filterRes, filterRes, filterRes);
+            vg.filter(*cloudFiltered);
 
 			// TODO: Find pose transform by using ICP or NDT matching
 			//pose = ....
+            // Eigen::Matrix4d transform = NDT(ndt, cloudFiltered, pose, 100);
+            Eigen::Matrix4d transform = ICP(mapCloud, cloudFiltered, pose, 10);
+            pose = getPose(transform);
 
 			// TODO: Transform scan so it aligns with ego's actual pose and render that scan
+            PointCloudT::Ptr transformed_scan(new PointCloudT);
+            pcl::transformPointCloud(*cloudFiltered, *transformed_scan, transform);
 
 			viewer->removePointCloud("scan");
 			// TODO: Change `scanCloud` below to your transformed scan
-			renderPointCloud(viewer, scanCloud, "scan", Color(1,0,0) );
+			renderPointCloud(viewer, transformed_scan, "scan", Color(1,0,0) );
 
 			viewer->removeAllShapes();
 			drawCar(pose, 1,  Color(0,1,0), 0.35, viewer);

@@ -39,7 +39,7 @@
     cmake .
     make
     ```
-    These steps will generate the **clooud_loc** executable. 
+    These steps will generate the **cloud_loc** executable. 
 
 
 6. Open a new Terminal tab and execute the following command to start the simulator.
