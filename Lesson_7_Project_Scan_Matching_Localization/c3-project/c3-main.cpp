@@ -284,7 +284,7 @@ int main(){
 
 			// TODO: Find pose transform by using ICP or NDT matching
 			//pose = ....
-            // Eigen::Matrix4d transform = NDT(ndt, cloudFiltered, pose, 100);
+            //Eigen::Matrix4d transform = NDT(ndt, cloudFiltered, pose, 100);
             Eigen::Matrix4d transform = ICP(mapCloud, cloudFiltered, pose, 10);
             pose = getPose(transform);
 
