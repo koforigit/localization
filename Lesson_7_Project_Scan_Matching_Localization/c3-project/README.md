@@ -51,7 +51,7 @@
 
 7. Open another Terminal tab and execute the following to run the project.
     ```bash
-    ./cloud_loc 
+    c 
     ```
 If you encounter core dump on start up, just rerun and try again. Crash doesn't happen more than a couple of times. 
 

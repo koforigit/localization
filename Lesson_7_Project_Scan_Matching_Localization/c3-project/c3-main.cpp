@@ -240,6 +240,17 @@ int main(){
 	Pose poseRef(Point(vehicle->GetTransform().location.x, vehicle->GetTransform().location.y, vehicle->GetTransform().location.z), Rotate(vehicle->GetTransform().rotation.yaw * pi/180, vehicle->GetTransform().rotation.pitch * pi/180, vehicle->GetTransform().rotation.roll * pi/180));
 	double maxError = 0;
 
+	// DEBUG - Verify transform3D(...) and getPose() are exact inverses
+	Pose testIn(Point(1.5, -2.0, 0.3), Rotate(0.25, 0.0, 0.0));
+	Eigen::Matrix4d testMat = transform3D(
+    	testIn.rotation.yaw, testIn.rotation.pitch, testIn.rotation.roll,
+    	testIn.position.x, testIn.position.y, testIn.position.z);
+	Pose testOut = getPose(testMat);
+	cout << "Roundtrip diff x:" << (testIn.position.x - testOut.position.x)
+     	 << " y:" << (testIn.position.y - testOut.position.y)
+     	 << " yaw:" << (testIn.rotation.yaw - testOut.rotation.yaw) << endl;
+
+
 	while (!viewer->wasStopped())
   	{
 		while(new_scan){
@@ -274,7 +285,6 @@ int main(){
 		
 		if(!new_scan){
 			
-			new_scan = true;
 			// TODO: (Filter scan using voxel filter)
             pcl::VoxelGrid<PointT> vg;
             vg.setInputCloud(scanCloud);
@@ -284,9 +294,28 @@ int main(){
 
 			// TODO: Find pose transform by using ICP or NDT matching
 			//pose = ....
-            //Eigen::Matrix4d transform = NDT(ndt, cloudFiltered, pose, 100);
-            Eigen::Matrix4d transform = ICP(mapCloud, cloudFiltered, pose, 10);
-            pose = getPose(transform);
+            Eigen::Matrix4d transform = NDT(ndt, cloudFiltered, pose, 100);
+            //Eigen::Matrix4d transform = ICP(mapCloud, cloudFiltered, pose, 10);
+		    pose = getPose(transform);
+
+			// DEBUG - check if map.pcd  includes the sensor offset
+			static bool firstScan = true;
+			if (firstScan) {
+				double mapMinZ = std::numeric_limits<double>::max();
+				for (const auto& pt : mapCloud->points) {
+					if (pt.z < mapMinZ) mapMinZ = pt.z;
+				}
+				double scanMinZ = std::numeric_limits<double>::max();
+				for (const auto& pt : scanCloud->points) {
+					if (pt.z < scanMinZ) scanMinZ = pt.z;
+				}
+				cout << "mapMinZ: " << mapMinZ << " | scanMinZ: " << scanMinZ
+					<< " | diff: " << (mapMinZ - scanMinZ) << endl;
+				cout << "t = (" << transform(0, 3) << ", "
+					<< transform(1, 3) << ", "
+					<< transform(2, 3) << ")" << endl;
+				firstScan = false;
+			}
 
 			// TODO: Transform scan so it aligns with ego's actual pose and render that scan
             PointCloudT::Ptr transformed_scan(new PointCloudT);
@@ -321,6 +350,7 @@ int main(){
 		}
 
 			pclCloud.points.clear();
+			new_scan = true;
 		}
   	}
 	return 0;
